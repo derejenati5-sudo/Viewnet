@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ViewNet - ደህንነቱ የተጠበቀ የቪዲዮ መድረክ</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #121212;
+            color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        .screen {
+            display: none;
+            width: 100%;
+            max-width: 450px;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .screen.active {
+            display: block;
+        }
+        .card {
+            background: #1e1e1e;
+            padding: 30px 25px;
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+            text-align: center;
+        }
+        .logo {
+            font-size: 2.5rem;
+            font-weight: bold;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+        .logo span {
+            color: #2979ff;
+        }
+        h2 {
+            margin: 10px 0;
+            font-size: 1.5rem;
+        }
+        p {
+            color: #aaa;
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+        .input-group {
+            text-align: left;
+            margin-top: 25px;
+            width: 100%;
+        }
+        .input-group label {
+            display: block;
+            font-size: 0.85rem;
+            color: #2979ff;
+            margin-bottom: 5px;
+        }
+        .input-group input {
+            width: 100%;
+            padding: 12px;
+            background: #2d2d2d;
+            border: 2px solid #3d3d3d;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 1rem;
+            box-sizing: border-box;
+            outline: none;
+        }
+        .input-group input:focus {
+            border-color: #2979ff;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #2979ff;
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background: #1565c0;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #1e1e1e;
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+        .balance-display {
+            background: rgba(0, 230, 118, 0.2);
+            color: #00e676;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+        .video-wrapper {
+            position: relative;
+            width: 100%;
+            padding-top: 56.25%;
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+        #youtube-player {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+        .video-blocker {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            background: transparent;
+        }
+        .stats-card {
+            background: #1e1e1e;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        #timer-text { font-size: 1.2rem; font-weight: bold; }
+        #timer-text span { color: #ff1744; }
+        .withdraw-btn { background: #ff9100; }
+        .withdraw-btn:hover { background: #ff6d00; }
+        .control-msg { font-size: 0.8rem; color: #ffeb3b; margin-top: 5px; }
+    </style>
+    <script src="https://www.youtube.com/iframe_api"></script>
+</head>
+<body>
+
+    <div id="login-screen" class="screen active">
+        <div class="card">
+            <div class="logo">View<span>Net</span></div>
+            <h2>እንኳን ደህና መጡ</h2>
+            <p>ቪዲዮዎችን እያዩ በየደቂቃው ገንዘብ የሚሰበስቡበት የተጠበቀ መድረክ</p>
+            
+            <div class="input-group">
+                <label for="phone">የስልክ ቁጥር</label>
+                <input type="tel" id="phone" placeholder="09xxxxxxxx" maxlength="10">
+            </div>
+            
+            <button id="send-code-btn" onclick="sendCode()">ማረጋገጫ ኮድ ላክ</button>
+            
+            <div id="otp-group" class="input-group" style="display: none; margin-top: 15px;">
+                <label for="otp">የማረጋገጫ ኮድ (OTP)</label>
+                <input type="number" id="otp" placeholder="XXXX">
+                <button id="login-btn" onclick="verifyCode()" style="margin-top: 15px; background: #00e676;">ግባ</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="dashboard-screen" class="screen">
+        <div class="header">
+            <div class="logo" style="font-size: 1.2rem;">View<span>Net</span></div>
+            <div class="balance-display">💸 <span id="balance">0.00</span> ብር</div>
+        </div>
+        
+        <div class="video-wrapper">
+            <div class="video-blocker" id="v-blocker"></div>
+            <div id="youtube-player"></div>
+        </div>
+        
+        <div class="stats-card">
+            <div id="timer-text">የቀረው ጊዜ፡ <span>60</span> ሰከንድ</div>
+            <p style="font-size: 0.85rem; color: #aaa; margin-top: 5px;">ቪዲዮውን ሙሉ ለሙሉ ለ60 ሰከንድ ሲከታተሉ 2.50 ብር ያገኛሉ።</p>
+            <div class="control-msg">ማሳሰቢያ፡ ቪዲዮው ሲቆም ወይም ከገጹ ሲወጡ ሰዓቱ ይቆማል።</div>
+        </div>
+        
+        <button class="withdraw-btn" onclick="withdraw()">ገንዘብ ማውጫ (Withdraw)</button>
+    </div>
+
+    <script>
+        let balance = 0.00;
+        let timeLeft = 60;
+        let timer = null;
+        let player;
+        let isCounting = false;
+
+        function sendCode() {
+            const phone = document.getElementById('phone').value;
+            if (phone.length < 10) {
+                alert('እባክዎ ትክክለኛ የስልክ ቁጥር (10 ዲጂት) ያስገቡ!');
+                return;
+            }
+            document.getElementById('otp-group').style.display = 'block';
+            document.getElementById('send-code-btn').style.display = 'none';
+            alert('የማረጋገጫ ኮድ በኤስኤምኤስ (SMS) ተልኳል! (ለሙከራ 1234 ይጠቀሙ)');
+        }
+
+        function verifyCode() {
+            const otp = document.getElementById('otp').value;
+            if (otp === '1234' || otp.length >= 4) {
+                document.getElementById('login-screen').classList.remove('active');
+                document.getElementById('dashboard-screen').classList.add('active');
+                if (typeof YT !== 'undefined' && YT.Player) {
+                    initYouTubePlayer();
+                }
+            } else {
+                alert('የተሳሳተ ኮድ ነው! እባክዎ እንደገና ይሞክሩ።');
+            }
+        }
+
+        function initYouTubePlayer() {
+            player = new YT.Player('youtube-player', {
+                videoId: 'dQw4w9WgXcQ',
+                playerVars: {
+                    'autoplay': 1,
+                    'controls': 0,
+                    'disablekb': 1,
+                    'fs': 0,
+                    'modestbranding': 1,
+                    'rel': 0
+                },
+                events: {
+                    'onReady': onPlayerReady,
+                    'onStateChange': onPlayerStateChange
+                }
+            });
+        }
+
+        function onPlayerReady(event) {
+            event.target.playVideo();
+            monitorTabVisibility();
+        }
+
+        function onPlayerStateChange(event) {
+            if (event.data == YT.PlayerState.PAUSED) {
+                pauseTimer();
+                alert('ማሳሰቢያ፡ ሰዓቱ እንዲቀጥል ቪዲዮው መጫወት አለበት።');
+            } else if (event.data == YT.PlayerState.PLAYING) {
+                resumeTimer();
+            }
+        }
+
+        function startTimer() {
+            if (isCounting) return;
+            isCounting = true;
+            
+            timer = setInterval(() => {
+                if (timeLeft > 0) {
+                    timeLeft--;
+                    document.querySelector('#timer-text span').innerText = timeLeft;
+                } else {
+                    stopTimerAndReward();
+                }
+            }, 1000);
+        }
+
+        function pauseTimer() {
+            clearInterval(timer);
+            isCounting = false;
+        }
+
+        function resumeTimer() {
+            if (document.visibilityState === 'visible') {
+                startTimer();
+            }
+        }
+
+        function stopTimerAndReward() {
+            clearInterval(timer);
+            isCounting = false;
+            balance += 2.50;
+            document.getElementById('balance').innerText = balance.toFixed(2);
+            
+            alert('እንኳን ደስ አሎት! 2.50 ብር ወደ አካውንትዎ ተጨምሯል።');
+            timeLeft = 60;
+            document.querySelector('#timer-text span').innerText = timeLeft;
+            
+            if (player) {
+                player.seekTo(0);
+                player.playVideo();
+            }
+        }
+
+        function monitorTabVisibility() {
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'hidden') {
+                    pauseTimer();
+                    if (player && player.getPlayerState() === YT.PlayerState.PLAYING) {
+                        player.pauseVideo();
+                    }
+                } else if (document.visibilityState === 'visible') {
+                    if (document.getElementById('dashboard-screen').classList.contains('active')) {
+                        if (player) {
+                            player.playVideo();
+                        }
+                    }
+                }
+            });
+        }
+
+        function withdraw() {
+            alert(balance.toFixed(2) + " ብር ወደ ቴሌብር ቁጥርዎ እንዲላክ ጥያቄው ቀርቧል!");
+        }
+
+        window.onYouTubeIframeAPIReady = function() {
+            if (document.getElementById('dashboard-screen').classList.contains('active')) {
+                initYouTubePlayer();
+            }
+        };
+    </script>
+</body>
+</html>
